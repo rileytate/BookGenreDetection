@@ -49,34 +49,167 @@ counts = df["genre"].value_counts()
 categories = counts[counts >= 10].nlargest(20).index
 df = df[df["genre"].isin(categories)].copy()
 
+# define text and labels
+X = df['summary']
+y = df['genre']
+
 #--------------------------------------------------------------------------------------------
-#                                 Naive Bayes
+#                          Naive Bayes -> Hyperparameter Tuning
 #--------------------------------------------------------------------------------------------
 
-from sklearn.naive_bayes import MultinomialNB
-from sklearn.model_selection import StratifiedKFold, cross_val_score
+# import numpy as np
+# from sklearn.naive_bayes import MultinomialNB
+# from sklearn.model_selection import StratifiedKFold, GridSearchCV
+# from sklearn.metrics import accuracy_score, classification_report
+# from sklearn.feature_extraction.text import TfidfVectorizer
+# from sklearn.pipeline import Pipeline
+
+# # Create pipeline to prevent data leakage
+# pipeline = Pipeline([
+#     ('tfidf', TfidfVectorizer(
+#         max_features=100_000,
+#         min_df=2,
+#         max_df=0.95,
+#         ngram_range=(1, 2),
+#         sublinear_tf=True,
+#         strip_accents='unicode'
+#     )),
+#     ('nb', MultinomialNB())
+# ])
+
+# # Initialize 10-fold stratified cross validation
+# cv_strategy = StratifiedKFold(
+#     n_splits=10,
+#     shuffle=True,
+#     random_state=42
+# )
+
+# # Hyperparameters to experiment with
+# param_grid = {
+#     'nb__alpha': [0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0],
+#     'nb__fit_prior': [True, False],
+#     'tfidf__max_features': [50_000, 100_000],
+#     'tfidf__ngram_range': [(1, 1), (1, 2)]
+# }
+
+# # Grid search using macro F1
+# grid_search = GridSearchCV(
+#     pipeline,
+#     param_grid,
+#     cv=cv_strategy,
+#     scoring='f1_macro',
+#     n_jobs=-1,
+#     verbose=1
+# )
+
+# # Perform hyperparameter tuning
+# grid_search.fit(df['summary'], df['genre'])
+
+# # Display results
+# print("Best Parameters:", grid_search.best_params_)
+# print(f"Best Mean F1: {grid_search.best_score_:.4f}")
+
+# # Display additional cross-validation results
+# results = grid_search.cv_results_
+
+# print("\nTop 5 Configurations:")
+
+# best_results = np.argsort(results['mean_test_score'])[::-1][:5]
+
+# for index in best_results:
+#     print(
+#         f"F1: {results['mean_test_score'][index]:.4f} | "
+#         f"Parameters: {results['params'][index]}"
+#     )
+
+# Results:
+# Fitting 10 folds for each of 56 candidates, totalling 560 fits
+# Best Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# Best Mean F1: 0.6881
+
+# Top 5 Configurations:
+# F1: 0.6881 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.6881 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.6805 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 2)}
+# F1: 0.6805 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 2)}
+# F1: 0.6474 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': True, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 2)}
+
+
+#--------------------------------------------------------------------------------------------
+#                                      Naive Bayes
+#--------------------------------------------------------------------------------------------
+
 import numpy as np
-
-# perform TF-IDF Vectorization on data
 from sklearn.feature_extraction.text import TfidfVectorizer
-vectorizer = TfidfVectorizer(max_features=50_000, min_df=2)
-x_vectorized = vectorizer.fit_transform(df['summary'])
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.pipeline import Pipeline
+from sklearn.naive_bayes import MultinomialNB
 
-# encode the target string data into numeric labels
-from sklearn.preprocessing import LabelEncoder
-label_encoder = LabelEncoder()
-y_encoded = label_encoder.fit_transform(df['genre'])
+# Build the Pipeline
+pipeline = Pipeline([
+    ('tfidf', TfidfVectorizer(
+        max_features=50_000,
+        min_df=2,
+        max_df=0.95,
+        ngram_range=(1, 1),
+        sublinear_tf=True,
+        strip_accents='unicode'
+    )),
 
-# multinomial naive baye model
-model = MultinomialNB()
+    ('nb', MultinomialNB(
+        alpha=0.01, 
+        fit_prior=False
+    ))
+])
 
-# initialize 10-fold Stratified cross validation
-cv_strategy = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
+# Configure 10-Fold Stratified Cross-Validation
+cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
 
-# perform cross validation
-scores = cross_val_score(model, x_vectorized, y_encoded, cv=cv_strategy, scoring="f1_macro", n_jobs=1)
+# Run Cross-Validation with multiple metrics
+scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
+results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
 
-# results
-print("F1 per fold:", scores)
-print(f"Mean F1: {np.mean(scores):.4f}")
-print(f"Standard Deviation: {np.std(scores):.4f}")
+# Print average scores across all 10 folds
+print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
+print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
+print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
+print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
+
+# Results
+# Mean Accuracy:  0.7065 (+/- 0.0078)
+# Mean F1 Score:  0.6881
+# Mean Precision: 0.6901
+# Mean Recall:    0.6957
+
+#--------------------------------------------------------------------------------------------
+#                                 Old Code
+#--------------------------------------------------------------------------------------------
+
+# from sklearn.naive_bayes import MultinomialNB
+# from sklearn.model_selection import StratifiedKFold, cross_val_score
+# import numpy as np
+
+# # perform TF-IDF Vectorization on data
+# from sklearn.feature_extraction.text import TfidfVectorizer
+# vectorizer = TfidfVectorizer(max_features=50_000, min_df=2)
+# x_vectorized = vectorizer.fit_transform(df['summary'])
+
+# # encode the target string data into numeric labels
+# from sklearn.preprocessing import LabelEncoder
+# label_encoder = LabelEncoder()
+# y_encoded = label_encoder.fit_transform(df['genre'])
+
+# # multinomial naive baye model
+# model = MultinomialNB()
+
+# # initialize 10-fold Stratified cross validation
+# cv_strategy = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
+
+# # perform cross validation
+# scores = cross_val_score(model, x_vectorized, y_encoded, cv=cv_strategy, scoring="f1_macro", n_jobs=1)
+
+# # results
+# print("F1 per fold:", scores)
+# print(f"Mean F1: {np.mean(scores):.4f}")
+# print(f"Standard Deviation: {np.std(scores):.4f}")
