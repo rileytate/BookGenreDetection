@@ -10,9 +10,10 @@
 
 # Install dependencies as needed:
 # pip install kagglehub[pandas-datasets]
-import kagglehub
-from kagglehub import KaggleDatasetAdapter
+# import kagglehub
+# from kagglehub import KaggleDatasetAdapter
 import pandas
+from sklearn.model_selection import train_test_split
 
 # Set the path to the file you'd like to load
 file_path = "data.csv"
@@ -53,6 +54,9 @@ df = df[df["genre"].isin(categories)].copy()
 # define text and labels
 X = df['summary']
 y = df['genre']
+
+# Split the dataset into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1, random_state=42, stratify=y)
 
 #--------------------------------------------------------------------------------------------
 #                     Logistic Regression -> Hyperparameter Tuning
@@ -107,7 +111,7 @@ y = df['genre']
 # )
 
 # # Perform hyperparameter tuning
-# grid_search.fit(df['summary'], df['genre'])
+# grid_search.fit(X_train, y_train)
 
 # # Display results
 # print("Best Parameters:", grid_search.best_params_)
@@ -129,14 +133,14 @@ y = df['genre']
 # Results:
 # Fitting 10 folds for each of 24 candidates, totalling 240 fits
 # Best Parameters: {'lr__C': 2.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
-# Best Mean F1: 0.7232
+# Best Mean F1: 0.7265
 
 # Top 5 Configurations:
-# F1: 0.7232 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7232 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7162 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7162 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7125 | Parameters: {'lr__C': 10.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7265 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7265 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7174 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7174 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7141 | Parameters: {'lr__C': 1.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
 
 
 #--------------------------------------------------------------------------------------------
@@ -169,30 +173,30 @@ pipeline = Pipeline([
 ])
 
 # Configure 10-Fold Stratified Cross-Validation
-cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
+# cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
 
 # Run Cross-Validation with multiple metrics
-scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
-results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
-y_pred = cross_val_predict(pipeline, X, y, cv=cv)
+# scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
+# results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
+y_pred = cross_val_predict(pipeline, X_test, y_test)
 
 # Print average scores across all 10 folds
-print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
-print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
-print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
-print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
+# print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
+# print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
+# print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
+# print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
 
 # Display classification report
 print("\nClassification Report:")
 
 print(classification_report(
-    y,
+    y_test,
     y_pred,
     labels=categories,
     zero_division=0
 ))
 
-# Results
+# Results - OUTDATED
 # Mean Accuracy:  0.7282 (+/- 0.0198)
 # Mean F1 Score:  0.7232
 # Mean Precision: 0.7235
@@ -203,17 +207,17 @@ print(classification_report(
 # Classification Report:
 #               precision    recall  f1-score   support
 
-#     thriller       0.75      0.66      0.70      1023
-#      fantasy       0.80      0.73      0.77       876
-#      science       0.73      0.74      0.73       647
-#      history       0.72      0.80      0.76       600
-#       horror       0.65      0.67      0.66       600
-#        crime       0.72      0.82      0.77       500
-#      romance       0.43      0.51      0.47       111
-#   psychology       0.70      0.77      0.73       100
-#       sports       0.87      0.81      0.84       100
-#       travel       0.83      0.82      0.82       100
+#     thriller       0.52      0.58      0.55       102
+#      fantasy       0.63      0.78      0.70        88
+#      science       0.59      0.66      0.62        65
+#      history       0.54      0.62      0.58        60
+#       horror       0.67      0.48      0.56        60
+#        crime       0.59      0.60      0.59        50
+#      romance       0.00      0.00      0.00        11
+#   psychology       0.67      0.20      0.31        10
+#       sports       0.80      0.40      0.53        10
+#       travel       0.00      0.00      0.00        10
 
-#     accuracy                           0.73      4657
-#    macro avg       0.72      0.73      0.73      4657
-# weighted avg       0.73      0.73      0.73      4657
+#     accuracy                           0.59       466
+#    macro avg       0.50      0.43      0.44       466
+# weighted avg       0.57      0.59      0.57       466
