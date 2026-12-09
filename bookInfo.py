@@ -23,10 +23,16 @@ for genre in genres:
     if genre not in categories:
         categories.append(genre)
 
-
 # Print the categories
 print(categories)
 print(len(categories))
 
 with open("output.txt", "w", encoding="utf-8") as f:
     f.write("\n".join(categories) + "\n")
+
+# Print raw counts
+print(df["genre"].value_counts())
+print()
+
+# Print percentages (proportions)
+print(df["genre"].value_counts(normalize=True) * 100)
