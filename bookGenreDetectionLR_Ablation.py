@@ -10,9 +10,10 @@
 
 # Install dependencies as needed:
 # pip install kagglehub[pandas-datasets]
-import kagglehub
-from kagglehub import KaggleDatasetAdapter
+# import kagglehub
+# from kagglehub import KaggleDatasetAdapter
 import pandas
+from sklearn.model_selection import train_test_split
 
 # Set the path to the file you'd like to load
 file_path = "data.csv"
@@ -53,8 +54,13 @@ categories = counts[counts >= 10].nlargest(20).index
 df = df[df["genre"].isin(categories)].copy()
 
 # define text and labels
-X = df['title'].str.cat(df['summary'], sep=' ')
+X = df[['title', 'summary']].apply(lambda row: ' '.join(row.values.astype(str)), axis=1)
 y = df['genre']
+
+# Split the data into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.1, random_state=42, stratify=y
+)
 
 #--------------------------------------------------------------------------------------------
 #                     Logistic Regression -> Hyperparameter Tuning
@@ -108,7 +114,7 @@ y = df['genre']
 # )
 
 # # Perform hyperparameter tuning
-# grid_search.fit(df['summary'], df['genre'])
+# grid_search.fit(X_train, y_train)
 
 # # Display results
 # print("Best Parameters:", grid_search.best_params_)
@@ -129,15 +135,15 @@ y = df['genre']
 
 # Results:
 # Fitting 10 folds for each of 24 candidates, totalling 240 fits
-# Best Parameters: {'lr__C': 2.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
-# Best Mean F1: 0.7232
+# Best Parameters: {'lr__C': 5.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# Best Mean F1: 0.7259
 
 # Top 5 Configurations:
-# F1: 0.7232 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7232 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7162 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7162 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
-# F1: 0.7125 | Parameters: {'lr__C': 10.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7259 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7259 | Parameters: {'lr__C': 5.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7250 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7250 | Parameters: {'lr__C': 2.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7237 | Parameters: {'lr__C': 10.0, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
 
 #--------------------------------------------------------------------------------------------
 #                                      Logistic Regression
@@ -146,8 +152,9 @@ y = df['genre']
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
 from sklearn.pipeline import Pipeline
+from sklearn.metrics import classification_report
 
 # Build the Pipeline
 pipeline = Pipeline([
@@ -163,25 +170,55 @@ pipeline = Pipeline([
     ('lr', LogisticRegression(
         max_iter=2000,
         class_weight='balanced', 
-        C = 2.0
+        C = 5.0
     ))
 ])
 
 # Configure 10-Fold Stratified Cross-Validation
-cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
+# cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
 
 # Run Cross-Validation with multiple metrics
-scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
-results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
+# scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
+# results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
+y_pred = cross_val_predict(pipeline, X_test, y_test)
 
 # Print average scores across all 10 folds
-print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
-print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
-print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
-print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
+# print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
+# print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
+# print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
+# print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
 
-# Results
+# Display classification report
+print("\nClassification Report:")
+
+print(classification_report(
+    y_test,
+    y_pred,
+    labels=categories,
+    zero_division=0
+))
+
+# Results OUTDATED
 # Mean Accuracy:  0.7322 (+/- 0.0229)
 # Mean F1 Score:  0.7286
 # Mean Precision: 0.7264
 # Mean Recall:    0.7416
+
+# Expanded Results
+# Classification Report:
+#               precision    recall  f1-score   support
+
+#     thriller       0.51      0.70      0.59       102
+#      fantasy       0.64      0.78      0.71        88
+#      science       0.65      0.66      0.66        65
+#      history       0.59      0.65      0.62        60
+#       horror       0.66      0.45      0.53        60
+#        crime       0.67      0.56      0.61        50
+#      romance       0.00      0.00      0.00        11
+#   psychology       0.50      0.10      0.17        10
+#       sports       0.75      0.30      0.43        10
+#       travel       0.00      0.00      0.00        10
+
+#     accuracy                           0.60       466
+#    macro avg       0.50      0.42      0.43       466
+# weighted avg       0.58      0.60      0.58       466
