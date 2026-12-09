@@ -142,9 +142,10 @@ y = df['genre']
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
 from sklearn.pipeline import Pipeline
 from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import classification_report
 
 # Build the Pipeline
 pipeline = Pipeline([
@@ -169,6 +170,7 @@ cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
 # Run Cross-Validation with multiple metrics
 scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
 results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
+y_pred = cross_val_predict(pipeline, X, y, cv=cv)
 
 # Print average scores across all 10 folds
 print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
@@ -176,8 +178,37 @@ print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
 print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
 print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
 
+# Display classification report
+print("\nClassification Report:")
+
+print(classification_report(
+    y,
+    y_pred,
+    labels=categories,
+    zero_division=0
+))
+
 # Results
 # Mean Accuracy:  0.7065 (+/- 0.0078)
 # Mean F1 Score:  0.6881
 # Mean Precision: 0.6901
 # Mean Recall:    0.6957
+
+# Expanded Results
+# Classification Report:
+#               precision    recall  f1-score   support
+
+#     thriller       0.70      0.68      0.69      1023
+#      fantasy       0.80      0.73      0.76       876
+#      science       0.71      0.70      0.71       647
+#      history       0.72      0.76      0.74       600
+#       horror       0.62      0.68      0.65       600
+#        crime       0.72      0.74      0.73       500
+#      romance       0.34      0.34      0.34       111
+#   psychology       0.62      0.74      0.67       100
+#       sports       0.80      0.82      0.81       100
+#       travel       0.82      0.77      0.79       100
+
+#     accuracy                           0.71      4657
+#    macro avg       0.68      0.70      0.69      4657
+# weighted avg       0.71      0.71      0.71      4657

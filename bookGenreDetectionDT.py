@@ -143,9 +143,10 @@ y = df['genre']
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.tree import DecisionTreeClassifier
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
 from sklearn.pipeline import Pipeline
 from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import classification_report
 
 # Build the Pipeline
 # Create pipeline to prevent data leakage
@@ -172,6 +173,7 @@ cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
 # Run Cross-Validation with multiple metrics
 scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
 results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
+y_pred = cross_val_predict(pipeline, X, y, cv=cv)
 
 # Print average scores across all 10 folds
 print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
@@ -179,8 +181,37 @@ print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
 print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
 print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
 
+# Display classification report
+print("\nClassification Report:")
+
+print(classification_report(
+    y,
+    y_pred,
+    labels=categories,
+    zero_division=0
+))
+
 # Results
 # Mean Accuracy:  0.4582 (+/- 0.0173)
 # Mean F1 Score:  0.4179
 # Mean Precision: 0.4664
 # Mean Recall:    0.4036
+
+# Expanded Results
+# Classification Report:
+#               precision    recall  f1-score   support
+
+#     thriller       0.48      0.49      0.49      1023
+#      fantasy       0.45      0.51      0.48       876
+#      science       0.51      0.52      0.51       647
+#      history       0.44      0.48      0.46       600
+#       horror       0.37      0.32      0.35       600
+#        crime       0.49      0.49      0.49       500
+#      romance       0.30      0.22      0.25       111
+#   psychology       0.49      0.34      0.40       100
+#       sports       0.63      0.48      0.55       100
+#       travel       0.36      0.19      0.25       100
+
+#     accuracy                           0.46      4657
+#    macro avg       0.45      0.40      0.42      4657
+# weighted avg       0.46      0.46      0.46      4657
