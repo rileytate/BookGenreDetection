@@ -379,7 +379,7 @@ def run_fine_tuned_model(model_path, tokenizer_path):
     # Show the confusion matrix
     cm = confusion_matrix(actual_labels, predicted_labels)
 
-    # Plot with readable class names (optional)
+    # Plot with readable class names
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=categories)
     disp.plot(cmap=plt.cm.Blues, xticks_rotation=45)
     plt.tight_layout()

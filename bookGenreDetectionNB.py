@@ -149,7 +149,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
 from sklearn.pipeline import Pipeline
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import classification_report
+from sklearn.metrics import classification_report, confusion_matrix, ConfusionMatrixDisplay
+import matplotlib.pyplot as plt
 
 # Build the Pipeline
 pipeline = Pipeline([
@@ -191,6 +192,15 @@ print(classification_report(
     labels=categories,
     zero_division=0
 ))
+
+# Print Confusion Matrix
+cm = confusion_matrix(y_test, y_pred)
+
+# Plot with readable class names
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=categories)
+disp.plot(cmap=plt.cm.Blues, xticks_rotation=45)
+plt.tight_layout()
+plt.show()
 
 # Results OUTDATED
 # Mean Accuracy:  0.7065 (+/- 0.0078)
