@@ -10,6 +10,8 @@ import torch
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, classification_report, precision_score, recall_score
 from datasets import Dataset, DatasetDict
+import matplotlib.pyplot as plt
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 from transformers import (
     AutoTokenizer,
     AutoModelForSequenceClassification,
@@ -277,7 +279,119 @@ def fine_tune_model():
     print("\nModel saved successfully!")
 
 
-fine_tune_model()
+def run_fine_tuned_model(model_path, tokenizer_path):
+    # Load dataset
+    file_path = "data.csv"
+    df = pandas.read_csv(file_path)
+
+    # Keep summary and genre columns
+    df = df[['summary', 'genre']]
+
+    # Remove missing values
+    df = df.dropna(subset=['summary', 'genre'])
+
+    # Normalize genre names
+    df['genre'] = df['genre'].str.strip().str.lower()
+
+    # Define categories
+    categories = [
+        'fantasy', 'science', 'crime', 'history', 'horror',
+        'thriller', 'psychology', 'romance', 'sports', 'travel'
+    ]
+
+    # Remove categories outside our classification list
+    df = df[df['genre'].isin(categories)].copy()
+
+    # # Reduce dataset to at most 100 examples per genre (TESTING)
+    # sampled_groups = [
+    #     genre_df.sample(
+    #         n=min(len(genre_df), 100),
+    #         random_state=42
+    #     )
+    #     for _, genre_df in df.groupby('genre', sort=False)
+    # ]
+    # df = pandas.concat(sampled_groups, ignore_index=True)
+    
+    # Convert genres to numerical labels
+    label2id = {label: i for i, label in enumerate(categories)}
+    id2label = {i: label for i, label in enumerate(categories)}
+    df['labels'] = df['genre'].map(label2id)
+
+    # Split dataset into training and temporary datasets
+    train_df, temp_df = train_test_split(
+        df[['summary', 'labels']],
+        test_size=0.2,
+        random_state=42,
+        stratify=df['labels']
+    )
+
+    # Split temporary dataset into validation and testing
+    val_df, test_df = train_test_split(
+        temp_df,
+        test_size=0.5,
+        random_state=42,
+        stratify=temp_df['labels']
+    )
+
+    # Get the model
+    tokenizer = AutoTokenizer.from_pretrained(tokenizer_path)
+    model = AutoModelForSequenceClassification.from_pretrained(model_path)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model.to(device)
+    model.eval()
+
+    test_summaries = test_df['summary'].tolist()
+    predicted_batches = []
+
+    with torch.no_grad():
+        for start in range(0, len(test_summaries), 16):
+            batch = test_summaries[start:start + 16]
+            inputs = tokenizer(
+                batch,
+                padding=True,
+                truncation=True,
+                max_length=512,
+                return_tensors="pt"
+            )
+            inputs = {
+                name: tensor.to(device)
+                for name, tensor in inputs.items()
+            }
+            logits = model(**inputs).logits
+            predicted_batches.append(
+                logits.argmax(dim=1).cpu().numpy()
+            )
+
+    predicted_labels = np.concatenate(predicted_batches)
+    actual_labels = test_df['labels'].to_numpy()
+
+    # Display classification report
+    print("\nClassification Report:")
+
+    print(classification_report(
+        actual_labels,
+        predicted_labels,
+        labels=list(range(10)),
+        target_names=categories,
+        zero_division=0
+    ))
+
+    # Show the confusion matrix
+    cm = confusion_matrix(actual_labels, predicted_labels)
+
+    # Plot with readable class names (optional)
+    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=categories)
+    disp.plot(cmap=plt.cm.Blues, xticks_rotation=45)
+    plt.tight_layout()
+    plt.show()
+
+
+
+# fine_tune_model()
+run_fine_tuned_model(
+    "./fine_tuned_distilbert_model",
+    "./fine_tuned_distilbert_tokenizer"
+)
 
 # ------------------------------------------------------------
 
