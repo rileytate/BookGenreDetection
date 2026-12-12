@@ -420,20 +420,20 @@ run_fine_tuned_model(
 # Classification Report:
 #               precision    recall  f1-score   support
 
-#      fantasy       0.79      0.77      0.78        88
-#      science       0.83      0.66      0.74        65
-#        crime       0.79      0.66      0.72        50
-#      history       0.73      0.97      0.83        60
-#       horror       0.73      0.67      0.70        60
-#     thriller       0.68      0.83      0.75       102
+#      fantasy       0.87      0.81      0.84        88
+#      science       0.79      0.77      0.78        65
+#        crime       0.79      0.60      0.68        50
+#      history       0.85      0.93      0.89        60
+#       horror       0.72      0.68      0.70        60
+#     thriller       0.64      0.83      0.73       102
 #   psychology       1.00      0.90      0.95        10
-#      romance       0.67      0.18      0.29        11
-#       sports       1.00      0.90      0.95        10
-#       travel       1.00      0.60      0.75        10
+#      romance       1.00      0.18      0.31        11
+#       sports       1.00      1.00      1.00        10
+#       travel       1.00      0.70      0.82        10
 
-#     accuracy                           0.76       466
-#    macro avg       0.82      0.71      0.74       466
-# weighted avg       0.77      0.76      0.75       466
+#     accuracy                           0.77       466
+#    macro avg       0.87      0.74      0.77       466
+# weighted avg       0.79      0.77      0.77       466
 
 # ------------------------------------------------------------
 
