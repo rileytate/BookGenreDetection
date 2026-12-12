@@ -174,19 +174,9 @@ pipeline = Pipeline([
     ))
 ])
 
-# Configure 10-Fold Stratified Cross-Validation
-# cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
-
-# Run Cross-Validation with multiple metrics
-# scoring = ['accuracy', 'f1_macro', 'precision_macro', 'recall_macro']
-# results = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
-y_pred = cross_val_predict(pipeline, X_test, y_test)
-
-# Print average scores across all 10 folds
-# print(f"Mean Accuracy:  {np.mean(results['test_accuracy']):.4f} (+/- {np.std(results['test_accuracy']):.4f})")
-# print(f"Mean F1 Score:  {np.mean(results['test_f1_macro']):.4f}")
-# print(f"Mean Precision: {np.mean(results['test_precision_macro']):.4f}")
-# print(f"Mean Recall:    {np.mean(results['test_recall_macro']):.4f}")
+# Train and predict
+pipeline.fit(X_train, y_train)
+y_pred = pipeline.predict(X_test)
 
 # Display classification report
 print("\nClassification Report:")
@@ -208,17 +198,17 @@ print(classification_report(
 # Classification Report:
 #               precision    recall  f1-score   support
 
-#     thriller       0.51      0.70      0.59       102
-#      fantasy       0.64      0.78      0.71        88
-#      science       0.65      0.66      0.66        65
-#      history       0.59      0.65      0.62        60
-#       horror       0.66      0.45      0.53        60
-#        crime       0.67      0.56      0.61        50
-#      romance       0.00      0.00      0.00        11
-#   psychology       0.50      0.10      0.17        10
-#       sports       0.75      0.30      0.43        10
-#       travel       0.00      0.00      0.00        10
+#     thriller       0.71      0.70      0.70       102
+#      fantasy       0.83      0.78      0.81        88
+#      science       0.77      0.75      0.76        65
+#      history       0.71      0.82      0.76        60
+#       horror       0.59      0.68      0.63        60
+#        crime       0.80      0.72      0.76        50
+#      romance       0.57      0.36      0.44        11
+#   psychology       0.73      0.80      0.76        10
+#       sports       1.00      0.90      0.95        10
+#       travel       1.00      0.80      0.89        10
 
-#     accuracy                           0.60       466
-#    macro avg       0.50      0.42      0.43       466
-# weighted avg       0.58      0.60      0.58       466
+#     accuracy                           0.74       466
+#    macro avg       0.77      0.73      0.75       466
+# weighted avg       0.74      0.74      0.74       466
