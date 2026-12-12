@@ -169,6 +169,8 @@ pipeline = Pipeline([
     ))
 ])
 
+pipeline.fit(X_train, y_train)
+
 # Configure 10-Fold Stratified Cross-Validation
 # cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
 
