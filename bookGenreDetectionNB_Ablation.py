@@ -1,0 +1,212 @@
+# Riley Tate and Harrison Niswander
+# CS 59300 - Natural Language Processing
+# 10-28-26
+# NLP Research Project - Multinomial Naive Bayes Model
+
+#--------------------------------------------------------------------------------------------
+#                                 Data Preprocessing
+#--------------------------------------------------------------------------------------------
+# If throws error when trying to load, use pip install --upgrade kagglehub
+
+# Install dependencies as needed:
+# pip install kagglehub[pandas-datasets]
+# import kagglehub
+# from kagglehub import KaggleDatasetAdapter
+import pandas
+from sklearn.model_selection import train_test_split
+
+# Set the path to the file you'd like to load
+file_path = "data.csv"
+
+df = pandas.read_csv(file_path)
+
+# Load the latest version
+# df = kagglehub.dataset_load(
+#   KaggleDatasetAdapter.PANDAS,
+#   "elvinrustam/books-dataset",
+#   file_path,
+#   # Provide any additional arguments like 
+#   # sql_query or pandas_kwargs. See the 
+#   # documenation for more information:
+#   # https://github.com/Kaggle/kagglehub/blob/main/README.md#kaggledatasetadapterpandas
+# )
+
+# drop all columns except for summary and genre
+df = df[['summary', 'genre', 'title']]
+
+# drop rows in dataset where value is null in summary or genre column
+df = df.dropna(subset=['summary', 'genre', "title"])
+
+# lowercase summary & genre data
+df['summary'] = df['summary'].str.lower()
+df['genre'] = df['genre'].str.lower()
+df['title'] = df['title'].str.lower()
+
+# remove extra whitespace
+df['summary'] = df['summary'].str.replace(r'\s+', ' ', regex=True).str.strip()
+df['genre'] = df['genre'].str.replace(r'\s+', ' ', regex=True).str.strip()
+df['title'] = df['title'].str.replace(r'\s+', ' ', regex=True).str.strip()
+
+# Keep the 20 most common categories with enough examples for 10-fold CV
+counts = df["genre"].value_counts()
+categories = counts[counts >= 10].nlargest(20).index
+df = df[df["genre"].isin(categories)].copy()
+
+# define text and labels
+X = df[['title', 'summary']].apply(lambda row: ' '.join(row.values.astype(str)), axis=1)
+y = df['genre']
+
+# Split the data into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.1, random_state=42, stratify=y
+)
+
+#--------------------------------------------------------------------------------------------
+#                          Naive Bayes -> Hyperparameter Tuning
+#--------------------------------------------------------------------------------------------
+
+# import numpy as np
+# from sklearn.naive_bayes import MultinomialNB
+# from sklearn.model_selection import StratifiedKFold, GridSearchCV
+# from sklearn.metrics import accuracy_score, classification_report
+# from sklearn.feature_extraction.text import TfidfVectorizer
+# from sklearn.pipeline import Pipeline
+
+# # Create pipeline to prevent data leakage
+# pipeline = Pipeline([
+#     ('tfidf', TfidfVectorizer(
+#         max_features=100_000,
+#         min_df=2,
+#         max_df=0.95,
+#         ngram_range=(1, 2),
+#         sublinear_tf=True,
+#         strip_accents='unicode'
+#     )),
+#     ('nb', MultinomialNB())
+# ])
+
+# # Initialize 10-fold stratified cross validation
+# cv_strategy = StratifiedKFold(
+#     n_splits=10,
+#     shuffle=True,
+#     random_state=42
+# )
+
+# # Hyperparameters to experiment with
+# param_grid = {
+#     'nb__alpha': [0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0],
+#     'nb__fit_prior': [True, False],
+#     'tfidf__max_features': [50_000, 100_000],
+#     'tfidf__ngram_range': [(1, 1), (1, 2)]
+# }
+
+# # Grid search using macro F1
+# grid_search = GridSearchCV(
+#     pipeline,
+#     param_grid,
+#     cv=cv_strategy,
+#     scoring='f1_macro',
+#     n_jobs=-1,
+#     verbose=1
+# )
+
+# # Perform hyperparameter tuning
+# grid_search.fit(X_train, y_train)
+
+# # Display results
+# print("Best Parameters:", grid_search.best_params_)
+# print(f"Best Mean F1: {grid_search.best_score_:.4f}")
+
+# # Display additional cross-validation results
+# results = grid_search.cv_results_
+
+# print("\nTop 5 Configurations:")
+
+# best_results = np.argsort(results['mean_test_score'])[::-1][:5]
+
+# for index in best_results:
+#     print(
+#         f"F1: {results['mean_test_score'][index]:.4f} | "
+#         f"Parameters: {results['params'][index]}"
+#     )
+
+# Results:
+# Fitting 10 folds for each of 56 candidates, totalling 560 fits
+# Best Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# Best Mean F1: 0.7006
+
+# Top 5 Configurations:
+# F1: 0.7006 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.7006 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 1)}
+# F1: 0.6999 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 100000, 'tfidf__ngram_range': (1, 2)}
+# F1: 0.6973 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': False, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 2)}
+# F1: 0.6529 | Parameters: {'nb__alpha': 0.01, 'nb__fit_prior': True, 'tfidf__max_features': 50000, 'tfidf__ngram_range': (1, 2)}
+
+
+#--------------------------------------------------------------------------------------------
+#                                      Naive Bayes
+#--------------------------------------------------------------------------------------------
+
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
+from sklearn.pipeline import Pipeline
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import classification_report
+
+# Build the Pipeline
+pipeline = Pipeline([
+    ('tfidf', TfidfVectorizer(
+        max_features=50_000,
+        min_df=2,
+        max_df=0.95,
+        ngram_range=(1, 1),
+        sublinear_tf=True,
+        strip_accents='unicode'
+    )),
+
+    ('nb', MultinomialNB(
+        alpha=0.01, 
+        fit_prior=False
+    ))
+])
+
+# Train and predict
+pipeline.fit(X_train, y_train)
+y_pred = pipeline.predict(X_test)
+
+# Display classification report
+print("\nClassification Report:")
+
+print(classification_report(
+    y_test,
+    y_pred,
+    labels=categories,
+    zero_division=0
+))
+
+# Results OUTDATED
+# Mean Accuracy:  0.7133 (+/- 0.0119)
+# Mean F1 Score:  0.6919
+# Mean Precision: 0.6913
+# Mean Recall:    0.7012
+
+# Expanded Results
+# Classification Report:
+#               precision    recall  f1-score   support
+
+#     thriller       0.71      0.71      0.71       102
+#      fantasy       0.85      0.76      0.80        88
+#      science       0.70      0.66      0.68        65
+#      history       0.72      0.78      0.75        60
+#       horror       0.55      0.70      0.61        60
+#        crime       0.84      0.72      0.77        50
+#      romance       0.50      0.36      0.42        11
+#   psychology       0.57      0.80      0.67        10
+#       sports       0.80      0.80      0.80        10
+#       travel       1.00      0.70      0.82        10
+
+#     accuracy                           0.72       466
+#    macro avg       0.72      0.70      0.70       466
+# weighted avg       0.73      0.72      0.72       466
